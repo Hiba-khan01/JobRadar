@@ -12,6 +12,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@clerk/express": "^2.1.80",
     "@sentry/node": "^10.74.0",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.11.0",

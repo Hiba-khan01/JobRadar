@@ -1,69 +1,72 @@
 import { Webhook } from "svix";
 import User from "../models/User.js";
 
-//API Controller Function to Manage Clerk User with database
+// Manage Clerk users in MongoDB
 export const clerkWebhooks = async (req, res) => {
   try {
-   
-    //Create a Svix instance with clerk webhook secret.
-    const whook = new Webhook (process.env.CLERK_WEBHOOK_SECRET)
+    // Create Svix instance using Clerk webhook secret
+    const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET);
 
-    //Verifying Headers
-    await whook.verify(JSON.stringify(req.body),{
+    // Verify webhook signature using the original raw request body
+    const evt = whook.verify(req.body, {
       "svix-id": req.headers["svix-id"],
       "svix-timestamp": req.headers["svix-timestamp"],
-      "svix-signature": req.headers["svix-signature"]
-    })
+      "svix-signature": req.headers["svix-signature"],
+    });
 
-    //Getting data from request body
-    const { data, type} = req.body
+    // Parse verified event data
+    const { data, type } = evt;
 
-    //Switch cases for different events
     switch (type) {
-      case 'user.created':{
-
+      // Create or update user in MongoDB
+      case "user.created":
+      case "user.updated": {
         const userData = {
           _id: data.id,
-          email: data.email_addresses[0].email_address,
-          name: data.first_name + " " + data.last_name,
+          email: data.email_addresses?.[0]?.email_address,
+          name: `${data.first_name || ""} ${data.last_name || ""}`.trim(),
           image: data.image_url,
-          resume: ''
-        }
-        await User.create(userData)
-        res.json({})
-        break;
+          resume: "",
+        };
 
+        await User.findByIdAndUpdate(
+          data.id,
+          userData,
+          {
+            upsert: true,
+            new: true,
+            setDefaultsOnInsert: true,
+          }
+        );
+
+        break;
       }
 
-      case 'user.updated':{
-
-        const userData = {
-          email: data.email_addresses[0].email_address,
-          name: data.first_name + " " + data.last_name,
-          image: data.image_url,
-        }
-        await User.findByIdAndUpdate(data.id, userData)
-        res.json({})
+      // Delete user from MongoDB
+      case "user.deleted": {
+        await User.findByIdAndDelete(data.id);
         break;
-
       }
 
-      case 'user.deleted':{
-
-        await User.findByIdAndDelete(data.id)
-        res.json({})
-        break;
-
-      }
-        
       default:
-        break;
+        return res.status(200).json({
+          success: true,
+          message: "Event received but not processed",
+        });
     }
 
-  } catch (error) {
-    
-    console.log(error.message);
-    res.json({success: false, message: 'Webhooks Error'})
+    return res.status(200).json({
+      success: true,
+      message: "Webhook processed successfully",
+    });
 
+  } catch (error) {
+    console.error("Clerk webhook error:", error.message);
+
+    return res.status(400).json({
+      success: false,
+      message: "Webhook verification or processing failed",
+    });
   }
-}
+};
+

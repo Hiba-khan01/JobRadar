@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 
 //Function to connect to the mongoDB database
+
 const connectDB = async () => {
 
   mongoose.connection.on('connected', () => console.log('Database connected'))
@@ -10,5 +11,4 @@ const connectDB = async () => {
 }
 
 export default connectDB
-
 
