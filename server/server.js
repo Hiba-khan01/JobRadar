@@ -20,8 +20,9 @@ await connectCloudinary()
 
 //middlewares
 app.use(cors())
+app.post('/webhooks', express.raw({ type: 'application/json' }), clerkWebhooks)
 app.use(express.json())
-app.use(clerkMiddleware())
+app.use(clerkMiddleware({ clockSkewInMs: 300000 }))
 
 //Routes
 app.get('/',(req, res) => res.send("API Working"))
@@ -31,8 +32,6 @@ app.get("/debug-sentry", function mainHandler(req, res) {
   throw new Error("My first Sentry error!");
 
 });
-
-app.post('/webhooks', clerkWebhooks)
 app.use('/api/company', companyRoutes)
 app.use('/api/jobs', jobRoutes)
 app.use('/api/users', userRoutes)

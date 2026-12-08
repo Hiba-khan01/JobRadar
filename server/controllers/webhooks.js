@@ -12,9 +12,9 @@ export const clerkWebhooks = async (req, res) => {
 
     const whook = new Webhook (process.env.CLERK_WEBHOOK_SECRET)
 
-    //Verifying Headers
+    //Verifying Headers using raw body
 
-    await whook.verify(JSON.stringify(req.body),{
+    const evt = whook.verify(req.body, {
 
       "svix-id": req.headers["svix-id"],
 
@@ -24,55 +24,46 @@ export const clerkWebhooks = async (req, res) => {
 
     })
 
-    //Getting data from request body
+    //Getting data from verified event
 
-    const { data, type} = req.body
+    const { data, type } = evt
 
     //Switch cases for different events
 
     switch (type) {
 
-      case 'user.created':{
+      case 'user.created':
+      case 'user.updated':{
+
+        const email = data.email_addresses?.[0]?.email_address || ''
+        const name = `${data.first_name || ''} ${data.last_name || ''}`.trim() || data.username || 'User'
+        const image = data.image_url || ''
 
         const userData = {
 
           _id: data.id,
 
-          email: data.email_addresses[0].email_address,
+          email,
 
-          name: data.first_name + " " + data.last_name,
+          name,
 
-          image: data.image_url,
+          image,
 
           resume: ''
 
         }
 
-        await User.create(userData)
+        await User.findByIdAndUpdate(
+          data.id,
+          userData,
+          {
+            upsert: true,
+            new: true,
+            setDefaultsOnInsert: true
+          }
+        )
 
-        res.json({})
-
-        break;
-
-      }
-
-      case 'user.updated':{
-
-        const userData = {
-
-          email: data.email_addresses[0].email_address,
-
-          name: data.first_name + " " + data.last_name,
-
-          image: data.image_url,
-
-        }
-
-        await User.findByIdAndUpdate(data.id, userData)
-
-        res.json({})
-
-        break;
+        return res.json({ success: true })
 
       }
 
@@ -80,23 +71,21 @@ export const clerkWebhooks = async (req, res) => {
 
         await User.findByIdAndDelete(data.id)
 
-        res.json({})
-
-        break;
+        return res.json({ success: true })
 
       }
 
       default:
 
-        break;
+        return res.json({ success: true, message: 'Unhandled event' })
 
     }
 
   } catch (error) {
 
-    console.log(error.message);
+    console.error('Clerk webhook error:', error.message);
 
-    res.json({success: false, message: 'Webhooks Error'})
+    return res.status(400).json({ success: false, message: error.message })
 
   }
 

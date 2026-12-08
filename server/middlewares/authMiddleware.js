@@ -15,6 +15,10 @@ export const protectCompany = async (req, res, next) => {
 
     req.company = await Company.findById(decoded.id).select('-password')
 
+    if (!req.company) {
+      return res.json({success:false, message:"Company not found, please login again"})
+    }
+
     next()
 
   }catch (error) {

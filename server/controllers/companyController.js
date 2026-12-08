@@ -62,6 +62,10 @@ export const loginCompany = async (req, res) => {
 
     const company = await Company.findOne({email})
 
+    if (!company) {
+      return res.json({success:false, message:'Invalid Credentials'})
+    }
+
     if(await bcrypt.compare(password, company.password)) {
 
       res.json({
@@ -123,7 +127,7 @@ export const postJob = async (req, res) => {
 
     await newJob.save()
 
-    res.json({success:true, newJob})
+    res.json({success:true, message:'Job posted successfully', newJob})
 
   }catch(error){
 
@@ -206,13 +210,17 @@ export const changeVisiblity = async (req, res) => {
 
     const job = await Job.findById(id)
 
-    if(companyId.toString() === job.companyId.toString()){
-      job.visible = !job.visible
+    if (!job) {
+      return res.json({success:false, message:'Job not found'})
     }
 
+    if(companyId.toString() === job.companyId.toString()){
+      job.visible = !job.visible
       await job.save()
+      return res.json({success:true, message:'Job visibility updated', job})
+    }
 
-      res.json({success:true, job})
+    return res.json({success:false, message:'Not authorized to update this job'})
 
   }catch(error){
     res.json({success:false, message:error.message})

@@ -45,6 +45,10 @@ const RecruiterLogin = () => {
 
       }else{
 
+        if(!image){
+          return toast.error('Please upload company logo')
+        }
+
         const formData = new FormData()
         formData.append('name', name)
         formData.append('email', email)

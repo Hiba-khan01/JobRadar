@@ -56,6 +56,9 @@ const ApplyJob = () => {
       }
 
       const token = await getToken()
+      if (!token) {
+        return toast.error('Authentication token not available. Please login again.')
+      }
 
       const {data} = await axios.post(backendUrl+'/api/users/apply',
         {jobId: JobData._id},
@@ -76,7 +79,7 @@ const ApplyJob = () => {
   }
 
   const checkAlreadyApplied = () => {
-    const hasApplied = userApplications.some( item => item.jobId._id === JobData._id )
+    const hasApplied = userApplications.some( item => item.jobId && item.jobId._id === JobData._id )
     setIsAlreadyApplied(hasApplied)
   }
 
@@ -136,8 +139,8 @@ const ApplyJob = () => {
           </div>
           {/* Right Section of the page: More Jobs */}
           <div className='w-full lg:w-1/3 mt-8 lg:mt-0 lg:ml-8 space-y-5'>
-            <h2>More Jobs from {JobData.companyId.name}</h2>
-            {jobs.filter(job => job._id !== JobData._id && job.companyId._id === JobData.companyId._id).filter(job => {
+            <h2>More Jobs from {JobData.companyId?.name}</h2>
+            {jobs.filter(job => job._id !== JobData._id && job.companyId && JobData.companyId && job.companyId._id === JobData.companyId._id).filter(job => {
 
             //Set of applied jobIds
               const appliedJobIds = new Set(userApplications.map(app=> app.jobId && app.jobId._id))

@@ -9,7 +9,7 @@ export const AppContextProvider = (props) => {
 
   const backendUrl = import.meta.env.VITE_BACKEND_URL
 
-  const {user} = useUser()
+  const {user, isLoaded: isUserLoaded, isSignedIn} = useUser()
   const {getToken} = useAuth()
 
   const [searchFilter, setSearchFilter] = useState({
@@ -51,7 +51,9 @@ export const AppContextProvider = (props) => {
   //Function to fetch the company data
   const fetchCompanyData = async (token) => {
     try {
-      const {data} = await axios.get(backendUrl + '/api/company/company', {headers: {token:companyToken}})
+      const activeToken = token || companyToken
+      if (!activeToken) return
+      const {data} = await axios.get(backendUrl + '/api/company/company', {headers: {token: activeToken}})
 
       if(data.success){
         setCompanyData(data.company)
@@ -70,6 +72,7 @@ export const AppContextProvider = (props) => {
     try {
 
       const token = await getToken()
+      if (!token) return
 
       const {data} = await axios.get(backendUrl + '/api/users/user', {headers:{Authorization: `Bearer ${token}`}})
 
@@ -90,6 +93,7 @@ export const AppContextProvider = (props) => {
     try {
 
       const token = await getToken()
+      if (!token) return
 
       const {data} = await axios.get(backendUrl + '/api/users/applications',
         {headers: {Authorization: `Bearer ${token}`}}
@@ -125,11 +129,14 @@ export const AppContextProvider = (props) => {
     },[companyToken])
 
     useEffect(() => {
-      if (user) {
+      if (isUserLoaded && isSignedIn && user) {
         fetchUserData()
         fetchUserApplications()
+      } else if (isUserLoaded && !isSignedIn) {
+        setUserData(null)
+        setUserApplications([])
       }
-    },[user])
+    },[isUserLoaded, isSignedIn, user])
 
   const value = {
     setSearchFilter, searchFilter,
